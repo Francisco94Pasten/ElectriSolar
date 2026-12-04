@@ -3,7 +3,7 @@
 export const MARCA = {
   negocio: "ElectriSolar",
   nombreCorto: "ElectriSolar",
-  tagline: "INSTALACIONES ELÉCTRICAS · ENERGÍA SOLAR",
+  tagline: "ENERGÍA QUE CONECTA, SOLUCIONES QUE TRANSFORMAN",
   rubro: "instalaciones eléctricas y sistemas fotovoltaicos",
   ciudad: "Chile",
   dueno: "el dueño",

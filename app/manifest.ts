@@ -26,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
     //   grande sobre background_color, sin recortar. Ahi si cabe el logo
     //   completo con las letras, que es lo que se pidio.
     //
-    // app-inicio-512.png lo arma scripts/generar-icono-inicio.mjs a partir
+    // app-inicio-512.png lo arma scripts/generar-logos.py a partir
     // del logo blanco, el mismo del menu lateral.
     icons: [
       { src: "/app-icono-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

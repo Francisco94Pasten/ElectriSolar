@@ -27,8 +27,9 @@ Chile, sin tecnicismos**. Montos en CLP con punto de miles (`$1.046.843`).
 - Base nueva: `npx drizzle-kit migrate` (una sola migración inicial, con RLS
   activado), después `node --env-file=.env.local scripts/seed-inicial.mjs`,
   los `scripts/crear-bucket-*.mjs` y `npm run seed:admin -- <correo> <clave> "<nombre>"`.
-- Logo provisorio: `node scripts/generar-logos.mjs "Nombre"` (o reemplazar los
-  archivos de `public/` y `lib/pdf/logo.png`).
+- Logo oficial en `marca/logo-original.jpg`. Para regenerar los logos e iconos
+  (`public/`, `app/icon.png`, `lib/pdf/logo.png`):
+  `python3 scripts/generar-logos.py marca/logo-original.jpg .`
 
 ## Qué hace la app
 

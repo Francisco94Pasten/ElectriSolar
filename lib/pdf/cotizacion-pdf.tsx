@@ -19,7 +19,7 @@ const s = StyleSheet.create({
   header: { backgroundColor: OSCURO, flexDirection: "row", padding: 16, minHeight: 112 },
   headerIzq: { width: "42%" },
   headerDer: { width: "58%" },
-  logo: { width: 92, marginBottom: 6 },
+  logo: { width: 110, marginBottom: 6 },
   emisorNombre: { color: "#fff", fontFamily: "Helvetica-Bold", fontSize: 9, marginTop: 4 },
   emisorLinea: { color: "#fff", fontSize: 8, marginTop: 3 },
   titulo: { color: "#fff", fontFamily: "Helvetica-Bold", fontSize: 22, textAlign: "right" },

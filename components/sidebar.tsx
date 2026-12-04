@@ -50,8 +50,8 @@ export function Sidebar({
           src="/logo-blanco.png"
           alt={MARCA.negocio}
           width={220}
-          height={143}
-          className="h-16 w-auto"
+          height={123}
+          className="h-24 w-auto"
           priority
         />
         <p className="mt-2 text-xs text-muted">
