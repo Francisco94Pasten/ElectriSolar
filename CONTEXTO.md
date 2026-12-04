@@ -100,3 +100,15 @@ Cada cotización tiene su propia regla de mano de obra (`mano_de_obra_pct`,
   `cotizacion_items.mueble` (mostrada como «Partida») son herencia de la app
   original: no se muestran (salvo «Partida») y se pueden quitar con calma.
 - Verificar con `npx tsc --noEmit` y `npx eslint .` antes de publicar.
+
+## Claude Cowork (conector MCP, 2026-12-04)
+
+- Ruta `app/api/mcp/route.ts`, protegida con `COWORK_SECRET` (cabecera Bearer o `?clave=`).
+  En claude.ai se agrega como conector personalizado con la URL
+  `https://electri-solar.vercel.app/api/mcp?clave=<COWORK_SECRET>` y se usa en el proyecto
+  de Cowork «Agente ElectriSolar». Telegram no se usa por ahora.
+- Expone todas las consultas del asistente (`lib/asistente/herramientas.ts`) más las propias del conector.
+- Los cambios se PROPONEN (`proponer_accion`, `proponer_edicion_cotizacion`) y solo se aplican con
+  `confirmar_propuesta` después de que el dueño diga «sí» en el chat
+  (`lib/asistente/propuestas-cowork.ts`). Las propuestas de cotización también se pueden aprobar en la
+  pantalla de la cotización.
