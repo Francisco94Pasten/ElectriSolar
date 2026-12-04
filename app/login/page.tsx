@@ -3,11 +3,12 @@
 import { MARCA } from "@/lib/marca";
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { login } from "@/lib/auth/actions";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
+  const [verClave, setVerClave] = useState(false);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -53,14 +54,27 @@ export default function LoginPage() {
               >
                 Contrasena
               </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={verClave ? "text" : "password"}
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  required
+                  className="w-full rounded-md border border-border bg-background py-2 pl-3 pr-16 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerClave((v) => !v)}
+                  className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted hover:text-accent"
+                  aria-label={verClave ? "Ocultar contraseña" : "Ver contraseña"}
+                >
+                  {verClave ? "Ocultar" : "Ver"}
+                </button>
+              </div>
             </div>
 
             {state?.error && (

@@ -49,6 +49,14 @@ export async function login(
 
   if (error || !data.user) {
     await registrarIntento(email, ip, false);
+    // Si Supabase no responde o rechaza la configuracion (URL o clave anon
+    // mal puestas en Vercel), decirlo en vez de culpar a la contrasena.
+    if (error && error.code !== "invalid_credentials" && error.status !== 400) {
+      console.error("[login] error de Supabase:", error.status, error.message);
+      return {
+        error: `No se pudo conectar con el sistema de usuarios (detalle: ${error.status ?? ""} ${error.message}).`,
+      };
+    }
     return { error: "Email o contrasena incorrectos." };
   }
 
