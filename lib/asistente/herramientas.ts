@@ -203,7 +203,7 @@ export const HERRAMIENTAS: Anthropic.Tool[] = [
 const sinTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ.]/g, "");
 // Todas las palabras de la búsqueda (de 3 letras o más) tienen que aparecer, sin importar tildes ni mayúsculas.
 function coincide(texto: string, busqueda: string) {
-  const palabras = sinTildes(busqueda).split(/s+/).filter((p) => p.length >= 3);
+  const palabras = sinTildes(busqueda).split(/\s+/).filter((p) => p.length >= 3);
   const base = sinTildes(texto);
   return palabras.length > 0 && palabras.every((p) => base.includes(p));
 }
@@ -217,7 +217,7 @@ export async function ejecutarHerramienta(
     case "buscar_cotizaciones": {
       const t = String(input.texto ?? "").trim();
       // "23" o "COT-2026-023" también valen como número.
-      const numero = /^d{1,3}$/.test(t) ? `-${t.padStart(3, "0")}` : null;
+      const numero = /^\d{1,3}$/.test(t) ? `-${t.padStart(3, "0")}` : null;
       const filas = await db
         .select({
           id: cotizaciones.id,

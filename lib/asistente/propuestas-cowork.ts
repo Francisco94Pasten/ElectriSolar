@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { verifySession } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
 import { agenteConversaciones, asistentePendientes } from "@/lib/db/schema";
-import { describirAccion, validarAccion } from "./acciones";
+import { describirAccion, ejecutarAccion, validarAccion, type TipoAccion } from "./acciones";
 import { enviarTelegram, telegramConfigurado } from "./telegram";
 
 // Cambios que Claude Cowork propone a una cotización. Cowork NUNCA los aplica: quedan
@@ -26,7 +26,13 @@ async function conversacionCowork() {
 }
 
 export async function proponerEdicionDesdeCowork(datos: unknown): Promise<{ propuestaId: string; resumen: string }> {
-  const v = validarAccion("editar_cotizacion", datos);
+  return proponerAccionDesdeCowork("editar_cotizacion", datos);
+}
+
+// Cualquier acción del asistente (gasto, cobro, cliente, compra, estado...) propuesta desde
+// Cowork. Queda pendiente hasta que el dueño la confirme (confirmarPropuestaCowork).
+export async function proponerAccionDesdeCowork(tipo: string, datos: unknown): Promise<{ propuestaId: string; resumen: string }> {
+  const v = validarAccion(tipo, datos);
   if ("error" in v) throw new Error(v.error);
   const resumen = await describirAccion(v.tipo, v.datos);
   const conv = await conversacionCowork();
@@ -38,12 +44,36 @@ export async function proponerEdicionDesdeCowork(datos: unknown): Promise<{ prop
   // Aviso al celular con los botones; si Telegram no está listo, queda en la pantalla de la cotización.
   if (telegramConfigurado()) {
     try {
-      await enviarTelegram(process.env.TELEGRAM_CHAT_ID as string, `🛠️ Cowork propone este cambio:\n\n${resumen}\n\n¿Lo aplico?`, fila.id);
+      await enviarTelegram(process.env.TELEGRAM_CHAT_ID as string, `🛠️ Cowork propone esto:\n\n${resumen}\n\n¿Lo aplico?`, fila.id);
     } catch {
       // No impide la propuesta: sigue visible en la cotización.
     }
   }
   return { propuestaId: fila.id, resumen };
+}
+
+// El dueño respondió en Cowork. Solo resuelve propuestas hechas por Cowork.
+export async function confirmarPropuestaCowork(propuestaId: string, acepta: boolean): Promise<string> {
+  const [p] = await db
+    .select({ id: asistentePendientes.id, estado: asistentePendientes.estado, tipo: asistentePendientes.tipo, datos: asistentePendientes.datos, agente: agenteConversaciones.agente })
+    .from(asistentePendientes)
+    .innerJoin(agenteConversaciones, eq(agenteConversaciones.id, asistentePendientes.conversacionId))
+    .where(eq(asistentePendientes.id, propuestaId))
+    .limit(1);
+  if (!p || p.agente !== AGENTE) return "No encontré esa propuesta de Cowork.";
+  if (p.estado !== "pendiente") return "Esa propuesta ya se resolvió antes: no hice nada.";
+  if (!acepta) {
+    await db.update(asistentePendientes).set({ estado: "cancelada" }).where(eq(asistentePendientes.id, p.id));
+    return "Cancelada: no se aplicó nada.";
+  }
+  // Se marca antes de ejecutar para que un doble «sí» no la aplique dos veces.
+  await db.update(asistentePendientes).set({ estado: "ejecutada" }).where(eq(asistentePendientes.id, p.id));
+  try {
+    return `Hecho: ${await ejecutarAccion(p.tipo as TipoAccion, p.datos as Record<string, unknown>)}`;
+  } catch (e) {
+    await db.update(asistentePendientes).set({ estado: "cancelada" }).where(eq(asistentePendientes.id, p.id));
+    throw new Error(`No se pudo aplicar: ${e instanceof Error ? e.message : "error desconocido"}. No quedó nada anotado.`);
+  }
 }
 
 export async function estadoPropuesta(propuestaId: string): Promise<string> {

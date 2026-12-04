@@ -3,21 +3,23 @@ import { NextResponse } from "next/server";
 import { ejecutarComoSesion } from "@/lib/auth/dal";
 import { MARCA } from "@/lib/marca";
 import { ejecutarAccion } from "@/lib/asistente/acciones";
-import { ejecutarHerramienta } from "@/lib/asistente/herramientas";
+import { ejecutarHerramienta, HERRAMIENTAS as HERRAMIENTAS_ASISTENTE } from "@/lib/asistente/herramientas";
 import { sesionDelDueno } from "@/lib/asistente/telegram";
 import { guardarImagenCotizacion } from "@/lib/services/cotizaciones";
-import { estadoPropuesta, proponerEdicionDesdeCowork } from "@/lib/asistente/propuestas-cowork";
+import { confirmarPropuestaCowork, estadoPropuesta, proponerAccionDesdeCowork, proponerEdicionDesdeCowork } from "@/lib/asistente/propuestas-cowork";
 import { agregarNotaObra, anotarRealDeItem, guardarExtra } from "@/lib/services/costo-real";
 
 // Conector para Claude Cowork (protocolo MCP, sin estado, un POST por llamada).
 // Se protege con COWORK_SECRET (cabecera «Authorization: Bearer <clave>» o «?clave=»).
-// Expone lectura, crear borradores, subir imágenes de diseño y anotar lo real de la
-// compra/obra (sin tocar lo cotizado): nada que mueva cobros, estados o fechas. La ruta está en PUBLIC_PATHS de lib/supabase/proxy.ts.
+// Expone todas las consultas del asistente, crear borradores, subir imágenes, anotar lo
+// real de la compra/obra y PROPONER cualquier acción del asistente (proponer_accion).
+// Lo propuesto no se aplica hasta que el dueño dice «sí» en el chat de Cowork y Cowork
+// llama a confirmar_propuesta (o lo aprueba en la pantalla de la cotización). La ruta está en PUBLIC_PATHS de lib/supabase/proxy.ts.
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const VERSION_PROTOCOLO = "2025-03-26";
-const LECTURA = new Set([
+const LECTURA = new Set<string>([
   "buscar_cotizaciones",
   "listar_cotizaciones",
   "ver_cotizacion",
@@ -28,7 +30,7 @@ const LECTURA = new Set([
 type Herramienta = { name: string; description: string; inputSchema: Record<string, unknown> };
 
 const texto = (description: string) => ({ type: "string", description });
-const HERRAMIENTAS: Herramienta[] = [
+const HERRAMIENTAS_PROPIAS: Herramienta[] = [
   {
     name: "buscar_cotizaciones",
     description: "Busca cotizaciones por número (23 o COT-2026-023), cliente, ciudad o palabras del título/descripción. Devuelve hasta unas 10.",
@@ -74,7 +76,7 @@ const HERRAMIENTAS: Herramienta[] = [
   {
     name: "proponer_edicion_cotizacion",
     description:
-      "Propone cambios a una cotización completa (datos generales, materiales y otros ítems). NO los aplica: quedan pendientes y el dueño debe aprobarlos (le llega a Telegram con botones Sí/No y aparecen en la cotización). " +
+      "Propone cambios a una cotización completa (datos generales, materiales y otros ítems). NO los aplica: muestra el resumen al dueño y, solo si dice que sí, llama a confirmar_propuesta (también puede aprobarlo en la pantalla de la cotización). " +
       "Devuelve el resumen que verá el dueño y un propuestaId; usa estado_propuesta para saber si fue aprobada. Incluye SOLO lo que cambia. " +
       "Antes llama a ver_cotizacion para tener los id de cada material. Si la cotización ya fue enviada, avísale a el dueño que el cliente puede tener la versión anterior.",
     inputSchema: {
@@ -220,6 +222,41 @@ const HERRAMIENTAS: Herramienta[] = [
   },
 ];
 
+// Consultas del asistente de la app (cuentas, categorías, movimientos, compras, F29...).
+// Se dejan fuera las que leen adjuntos del chat de la app y la propuesta del asistente
+// (Cowork usa su propia proponer_accion, con confirmación).
+const FUERA = new Set(["leer_adjunto", "ver_imagen", "proponer_accion"]);
+const PROPONER = HERRAMIENTAS_ASISTENTE.find((h) => h.name === "proponer_accion");
+for (const h of HERRAMIENTAS_ASISTENTE) {
+  if (!FUERA.has(h.name)) LECTURA.add(h.name);
+}
+const HERRAMIENTAS: Herramienta[] = [
+  ...HERRAMIENTAS_PROPIAS,
+  ...HERRAMIENTAS_ASISTENTE.filter((h) => !FUERA.has(h.name) && !HERRAMIENTAS_PROPIAS.some((p) => p.name === h.name)).map((h) => ({
+    name: h.name,
+    description: h.description ?? "",
+    inputSchema: h.input_schema as Record<string, unknown>,
+  })),
+  {
+    name: "proponer_accion",
+    description:
+      "Propone CUALQUIER acción en la app: anotar un gasto o ingreso (negocio o personal), registrar un cobro, cambiar el estado o las fechas de una cotización, guardar un cliente, registrar una compra, mover plata entre cuentas, recordatorios, tareas, lista de compras, pagar el F29, etc. NO la aplica: devuelve un resumen y un propuestaId. " +
+      "Muestra el resumen al dueño tal cual y pregúntale si confirma. Solo si responde que sí, llama a confirmar_propuesta. Si pide varias cosas a la vez, usa el tipo «varias» (una sola confirmación). Para cambiar ítems de una cotización usa editar_cotizacion.",
+    inputSchema: (PROPONER?.input_schema ?? { type: "object", properties: {} }) as Record<string, unknown>,
+  },
+  {
+    name: "confirmar_propuesta",
+    description:
+      "Aplica (acepta: true) o descarta (acepta: false) una propuesta hecha con proponer_accion o proponer_edicion_cotizacion. " +
+      "LLÁMALA SOLO después de que el dueño haya respondido explícitamente «sí» (o «no») en este chat al resumen de ESA propuesta. Nunca la llames por tu cuenta ni la des por aprobada.",
+    inputSchema: {
+      type: "object",
+      properties: { propuestaId: texto("El propuestaId que devolvió la propuesta."), acepta: { type: "boolean", description: "true si el dueño dijo que sí; false si dijo que no." } },
+      required: ["propuestaId", "acepta"],
+    },
+  },
+];
+
 function iguales(a: string, b: string) {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -247,9 +284,19 @@ async function llamar(nombre: string, args: Record<string, unknown>): Promise<st
   }
   if (nombre === "proponer_edicion_cotizacion") {
     const { propuestaId, resumen } = await proponerEdicionDesdeCowork(args);
-    return `Propuesta registrada (propuestaId: ${propuestaId}). NO está aplicada: el dueño debe aprobarla en Telegram o en la cotización. Esto es lo que verá:
+    return `Propuesta registrada (propuestaId: ${propuestaId}). NO está aplicada. Muéstrale este resumen al dueño y pregúntale si confirma; solo si dice que sí, llama a confirmar_propuesta:
 
 ${resumen}`;
+  }
+  if (nombre === "proponer_accion") {
+    const { propuestaId, resumen } = await proponerAccionDesdeCowork(String(args.tipo ?? ""), args.datos ?? {});
+    return `Propuesta registrada (propuestaId: ${propuestaId}). NO está aplicada. Muéstrale este resumen al dueño y pregúntale si confirma; solo si dice que sí, llama a confirmar_propuesta:
+
+${resumen}`;
+  }
+  if (nombre === "confirmar_propuesta") {
+    if (typeof args.acepta !== "boolean") throw new Error("Falta decir si el dueño aceptó (acepta: true o false).");
+    return confirmarPropuestaCowork(String(args.propuestaId ?? ""), args.acepta);
   }
   if (nombre === "estado_propuesta") return estadoPropuesta(String(args.propuestaId ?? ""));
   if (nombre === "anotar_real_material") {
@@ -310,7 +357,7 @@ async function responder(m: Mensaje): Promise<Record<string, unknown> | null> {
         capabilities: { tools: {} },
         serverInfo: { name: "app-negocio", version: "1.0.0" },
         instructions:
-          `Datos del negocio ${MARCA.negocio} (${MARCA.rubro}; Chile, montos en pesos chilenos). Puedes consultar cotizaciones, clientes y proveedores, crear borradores y subir imágenes de diseño. Todo lo demás se hace en la app.`,
+          `Agente de ${MARCA.negocio} (${MARCA.rubro}; Chile, montos en pesos chilenos). Puedes consultar todo (cotizaciones, clientes, proveedores, cuentas, movimientos, compras, inventario, F29, tareas, recordatorios), crear borradores de cotización y subir imágenes. Para CAMBIAR algo usa proponer_accion o proponer_edicion_cotizacion: muestra el resumen al dueño y aplica con confirmar_propuesta SOLO cuando él diga que sí en el chat. Nunca confirmes por tu cuenta.`,
       });
     case "ping":
       return ok({});
