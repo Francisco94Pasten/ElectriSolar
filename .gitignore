@@ -49,3 +49,4 @@ _tmp_*
 extract_cajareg.js
 inspect_temp.js
 cajareg_bicom.json
+!.env.ejemplo
