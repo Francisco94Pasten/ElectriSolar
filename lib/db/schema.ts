@@ -121,7 +121,7 @@ export const configuracionGeneral = pgTable("configuracion_general", {
     .default("20.00"),
   // Datos del emisor que salen impresos en la cotizacion. Los llena
   // el dueño desde Configuracion, no van escritos en el codigo.
-  negocioNombre: text("negocio_nombre").notNull().default("Mi Negocio Eléctrico"),
+  negocioNombre: text("negocio_nombre").notNull().default("ElectriSolar"),
   negocioRut: text("negocio_rut"),
   negocioGiro: text("negocio_giro"),
   negocioDireccion: text("negocio_direccion"),

@@ -70,7 +70,7 @@ const [config] = await sql`select id from configuracion_general where id = 1`;
 if (!config) {
   await sql`
     insert into configuracion_general (id, negocio_nombre, negocio_rut, negocio_correo)
-    values (1, 'Mi Negocio Eléctrico', null, null)`;
+    values (1, 'ElectriSolar', null, null)`;
   console.log("configuracion: creada");
 } else {
   console.log("configuracion: ya existia, no se toca");

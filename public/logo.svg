@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1070" height="220" viewBox="0 0 1070 220">
+<svg xmlns="http://www.w3.org/2000/svg" width="742" height="220" viewBox="0 0 742 220">
   <circle cx="110" cy="110" r="88" fill="none" stroke="#f5b301" stroke-width="12"/>
   <path transform="translate(62 40) scale(0.88)" d="M60 0 L10 90 H48 L36 160 L100 56 H60 L80 0 Z" fill="#f5b301"/>
-  <text x="225" y="135" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="700" fill="#101217">Mi Negocio Eléctrico</text>
+  <text x="225" y="135" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="700" fill="#101217">ElectriSolar</text>
 </svg>

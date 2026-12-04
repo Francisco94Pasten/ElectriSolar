@@ -55,14 +55,23 @@ Chile, sin tecnicismos**. Montos en CLP con punto de miles (`$1.046.843`).
 - Lista de compras, clientes, proveedores, calendario de redes sociales,
   respaldos en Excel, usuarios y roles.
 
-## Reglas de cotización
+## Reglas de cotización (ElectriSolar, 2026-12-03)
 
-Las reglas de precio por defecto (margen 10 % sobre materiales con IVA, mano de
-obra = 100 % de materiales, anticipo 50 %, validez 15 días) vienen de la app
-original y **están pendientes de ajustar al rubro eléctrico**: se editan en
-Configuración (`configuracion_general`) y el cálculo vive en
-`lib/cotizaciones/calculo.ts`. Si el dueño cobra por horas, por punto o por kWp,
-probablemente convenga cambiar el cálculo de la mano de obra.
+Cada cotización tiene su propia regla de mano de obra (`mano_de_obra_pct`,
+`mano_de_obra_manual`, `incluye_mano_de_obra`; cálculo en
+`lib/cotizaciones/calculo.ts`). Hoy se cobra así:
+
+- **Instalaciones eléctricas: por punto eléctrico.** Cada punto (enchufe,
+  iluminación, interruptor, etc.) va como «otro ítem» (`es_otro`): cantidad de
+  puntos × valor por punto, sin margen. La mano de obra porcentual se apaga
+  (casilla «Cobrar mano de obra» o monto manual 0). La instalación del tablero
+  eléctrico y otras partidas también van como «otros ítems» con su valor. Hay
+  más variables por definir con el dueño.
+- **Sistemas fotovoltaicos: mano de obra = 100 % del costo de materiales**
+  (la regla por defecto de Configuración).
+- Si más adelante conviene, se puede agregar un tipo de cotización
+  (eléctrica / fotovoltaica) que ponga estas reglas solo, o un catálogo de
+  precios por punto.
 
 ## Cómo trabaja el dueño
 
