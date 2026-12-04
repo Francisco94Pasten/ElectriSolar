@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   }
 
   const inicio = Date.now();
-  const filas = await db.execute(sql`select count(*)::int as n from productos`);
+  const filas = await db.execute(sql`select count(*)::int as n from configuracion_general`);
   const n = (filas as unknown as { n: number }[])[0]?.n ?? 0;
 
   // El plan de Vercel permite pocos crons: el resumen de la mañana del asistente va aqui.
