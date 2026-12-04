@@ -4,7 +4,6 @@ import { MARCA } from "@/lib/marca";
 // solo si se subieron imagenes. Nunca muestra costeo, margen ni proveedores.
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import {
-  textoDocumento,
   type DocumentoCotizacion,
   type ResultadoCotizacion,
 } from "@/lib/cotizaciones/calculo";
@@ -188,7 +187,6 @@ export function CotizacionPdf({ d }: { d: DatosPdfCotizacion }) {
   const condiciones = [
     `Cotización válida por ${d.validezDias} días desde su emisión.`,
     `Anticipo del ${d.anticipoPct}% para iniciar el trabajo; saldo al entregar.`,
-    textoDocumento(d.documento, d.ivaPct),
     ...(d.plazo ? [`Plazo estimado de trabajo: ${d.plazo} desde el pago del anticipo.`] : []),
   ];
 
