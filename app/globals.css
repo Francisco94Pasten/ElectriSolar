@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Tema unico oscuro (no hay modo claro por eleccion del usuario). Acento
+   unico = azul de marca S&M. El amarillo de marca dobla como color de
+   "warning" (alertas de stock) — verde/ambar/rojo siguen reservados solo
+   para estado de stock y de OT, nunca decorativos. */
+:root {
+  --background: #22262B;
+  --surface: #1A1D21;
+  --surface-hover: #272C32;
+  --border: #2F353C;
+  --foreground: #F6F1E9;
+  --muted: #9AA0A6;
+
+  --accent: #C27A3A;
+  --accent-hover: #a9682f;
+  --accent-foreground: #ffffff;
+
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.14);
+  --warning: #F2B705;
+  --warning-bg: rgba(242, 183, 5, 0.14);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+
+  /* Serie de graficos (Reportes): par validado por scripts/validate_palette.js
+     del skill de dataviz (CVD-safe en modo oscuro) — deliberadamente
+     distinto de success/warning/danger, que quedan reservados para stock/OT. */
+  --chart-ingresos: #C27A3A;
+  --chart-egresos: #F2B705;
+  --chart-grid: #2F353C;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Autofill de Chrome fuerza fondo blanco — lo forzamos de vuelta al tema. */
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--foreground);
+}
+
+/* El icono de calendario (y el de la hora) de los campos de fecha viene
+   negro por defecto y sobre el fondo oscuro casi no se ve. color-scheme
+   ademas hace que el calendario que abre el navegador salga oscuro, en vez
+   de un recuadro blanco. */
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+input[type="month"] {
+  color-scheme: dark;
+}
+
+/* Con color-scheme el navegador ya dibuja el icono claro; aca solo se
+   sube el contraste (viene grisaceo) y se marca que es clickeable. */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0) invert(1);
+  cursor: pointer;
+  opacity: 0.9;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
