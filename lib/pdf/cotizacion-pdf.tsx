@@ -8,9 +8,10 @@ import {
   type ResultadoCotizacion,
 } from "@/lib/cotizaciones/calculo";
 
-const OSCURO = "#22262B";
-const ACENTO = "#C27A3A";
-const CREMA = "#F5F0E8";
+// Colores del logo: azul marino y naranja.
+const OSCURO = "#0B2A4A";
+const ACENTO = "#E8730C";
+const CREMA = "#EEF3F9";
 const GRIS = "#6B7076";
 
 const s = StyleSheet.create({
@@ -122,6 +123,16 @@ export type DatosPdfCotizacion = {
 
 function Encabezado({ d }: { d: DatosPdfCotizacion }) {
   const nombreCliente = d.cliente?.razonSocial || d.cliente?.nombre || "—";
+  // Solo los datos que tiene el cliente, para no llenar el encabezado de guiones.
+  const datosCliente: [string, string][] = [];
+  for (const [etiqueta, valor] of [
+    ["GIRO", d.cliente?.giro],
+    ["DIRECCIÓN", d.cliente?.direccion],
+    ["FONO", d.cliente?.telefono],
+    ["CORREO", d.cliente?.email],
+  ] as const) {
+    if (valor) datosCliente.push([etiqueta, valor]);
+  }
   return (
     <View style={s.header}>
       <View style={s.headerIzq}>
@@ -142,10 +153,6 @@ function Encabezado({ d }: { d: DatosPdfCotizacion }) {
           <Text style={s.metaValor}>{fechaCorta(d.fecha)}</Text>
         </View>
         <View style={s.metaFila}>
-          <Text style={s.metaEtiqueta}>VÁLIDA POR</Text>
-          <Text style={s.metaValor}>{d.validezDias} días</Text>
-        </View>
-        <View style={s.metaFila}>
           <Text style={s.metaEtiqueta}>CLIENTE</Text>
           <Text style={s.metaValorNegrita}>{nombreCliente}</Text>
         </View>
@@ -153,6 +160,12 @@ function Encabezado({ d }: { d: DatosPdfCotizacion }) {
           <Text style={s.metaEtiqueta}>RUT</Text>
           <Text style={s.metaValor}>{d.cliente?.rut || "—"}</Text>
         </View>
+        {datosCliente.map(([etiqueta, valor]) => (
+          <View key={etiqueta} style={s.metaFila}>
+            <Text style={s.metaEtiqueta}>{etiqueta}</Text>
+            <Text style={s.metaValor}>{valor}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -169,7 +182,6 @@ function Pie() {
 export function CotizacionPdf({ d }: { d: DatosPdfCotizacion }) {
   const r = d.resultado;
   const conIva = d.documento !== "no_aplica";
-  const cliente = d.cliente;
 
   const lineas: { detalle: string; valor: number; cantidad?: number; unidad?: string | null; precio?: number }[] = [];
   if (d.incluyeMateriales !== false) {
@@ -211,18 +223,6 @@ export function CotizacionPdf({ d }: { d: DatosPdfCotizacion }) {
 
         <Text style={s.seccion}>DESCRIPCIÓN DEL PROYECTO</Text>
         <Text style={s.descripcion}>{d.descripcion}</Text>
-
-        {cliente && (
-          <>
-            <Text style={[s.seccion, { marginTop: 14 }]}>DATOS DEL CLIENTE</Text>
-            <Text style={s.filaDato}>
-              Giro: {cliente.giro || "—"}     Dirección: {cliente.direccion || "—"}
-            </Text>
-            <Text style={s.filaDato}>
-              Fono: {cliente.telefono || "—"}     Correo: {cliente.email || "—"}
-            </Text>
-          </>
-        )}
 
         <View style={s.tablaCabecera}>
           <Text style={[s.th, s.cDetalle]}>DETALLE</Text>
