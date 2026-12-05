@@ -50,7 +50,7 @@ const s = StyleSheet.create({
   totalEtiqueta: { fontFamily: "Helvetica-Bold", fontSize: 9, textAlign: "right", flex: 1, paddingRight: 14 },
   totalValor: { fontFamily: "Helvetica-Bold", fontSize: 9, width: 80, textAlign: "right" },
   anticipoCaja: { borderWidth: 0.5, borderColor: "#222", marginTop: 12 },
-  transferencia: { backgroundColor: CREMA, borderLeftWidth: 3, borderLeftColor: ACENTO, padding: 10, marginTop: 14 },
+  transferencia: { backgroundColor: CREMA, borderLeftWidth: 3, borderLeftColor: ACENTO, padding: 8, marginTop: 10 },
   transferenciaTitulo: { color: ACENTO, fontFamily: "Helvetica-Bold", fontSize: 8, marginBottom: 5 },
   transferenciaLinea: { fontSize: 9, marginBottom: 3 },
   firmas: { flexDirection: "row", justifyContent: "space-between", marginTop: 44 },
@@ -249,6 +249,24 @@ export function CotizacionPdf({ d }: { d: DatosPdfCotizacion }) {
                 • {c}
               </Text>
             ))}
+            {hayTransferencia && (
+              <View style={s.transferencia} wrap={false}>
+                <Text style={s.transferenciaTitulo}>DATOS DE TRANSFERENCIA</Text>
+                {(transferencia.transferenciaTitular || transferencia.transferenciaRut) && (
+                  <Text style={[s.transferenciaLinea, { fontFamily: "Helvetica-Bold" }]}>
+                    {[transferencia.transferenciaTitular, transferencia.transferenciaRut && `RUT ${transferencia.transferenciaRut}`]
+                      .filter(Boolean)
+                      .join("  ·  ")}
+                  </Text>
+                )}
+                {cuenta && <Text style={s.transferenciaLinea}>{cuenta}</Text>}
+                {transferencia.correo && (
+                  <Text style={[s.transferenciaLinea, { color: GRIS, fontSize: 8 }]}>
+                    Enviar comprobante a {transferencia.correo}
+                  </Text>
+                )}
+              </View>
+            )}
           </View>
           <View style={s.totales}>
             {conIva && (
@@ -279,25 +297,6 @@ export function CotizacionPdf({ d }: { d: DatosPdfCotizacion }) {
             </View>
           </View>
         </View>
-
-        {hayTransferencia && (
-          <View style={s.transferencia} wrap={false}>
-            <Text style={s.transferenciaTitulo}>DATOS DE TRANSFERENCIA</Text>
-            {(transferencia.transferenciaTitular || transferencia.transferenciaRut) && (
-              <Text style={[s.transferenciaLinea, { fontFamily: "Helvetica-Bold" }]}>
-                {[transferencia.transferenciaTitular, transferencia.transferenciaRut && `RUT ${transferencia.transferenciaRut}`]
-                  .filter(Boolean)
-                  .join("  ·  ")}
-              </Text>
-            )}
-            {cuenta && <Text style={s.transferenciaLinea}>{cuenta}</Text>}
-            {transferencia.correo && (
-              <Text style={[s.transferenciaLinea, { color: GRIS, fontSize: 8 }]}>
-                Enviar comprobante a {transferencia.correo}
-              </Text>
-            )}
-          </View>
-        )}
 
         <View style={s.firmas} wrap={false}>
           <Text style={s.firma}>Firma cliente</Text>
